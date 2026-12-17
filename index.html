@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>مقهى الأبطال – Heroes Café</title>
+<style>
+:root{--bg:#17102b;--panel:#241743;--panel2:#2e1d57;--ink:#fff7e6;--muted:#cbbde8;--gold:#ffc83d;--purple:#8b5cf6;--pink:#ff4fa3;--green:#35d99a;--red:#ff5d5d;--line:#ffffff22}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;background:radial-gradient(1000px 600px at 80% -10%,#4c1d95,transparent),var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:.55rem .8rem;background:var(--panel2);color:var(--ink);border:1px solid var(--line)}button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:linear-gradient(135deg,var(--gold),#ff9f1a);color:#2b1600;font-weight:800}.good{background:#14532d}.danger{background:#5b1d1d}.active{outline:2px solid var(--gold)}
+header{position:sticky;top:0;z-index:5;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;padding:.6rem .8rem;background:#17102bdd;backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.logo{font-size:1.25rem;font-weight:900}.logo span{color:var(--gold)}.stat{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:.35rem .7rem;font-weight:700}.stat small{color:var(--muted);font-weight:400}.spacer{flex:1}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.9fr);gap:.8rem;padding:.8rem;max-width:1400px;margin:auto}
+.card{background:linear-gradient(180deg,var(--panel),#1d123d);border:1px solid var(--line);border-radius:18px;padding:.8rem;box-shadow:0 12px 35px #0006}
+#wrap{position:relative}canvas{width:100%;height:min(68vh,620px);display:block;border-radius:14px;background:#241047;touch-action:none}
+#banner{position:absolute;inset-inline:1rem;top:1rem;text-align:center;font-weight:900;font-size:1.2rem;text-shadow:0 2px 10px #000;pointer-events:none}
+#hint{color:var(--muted);margin-top:.5rem;line-height:1.7}.tabs{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem}.tabs button{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:.55rem}.item{background:#ffffff0d;border:1px solid var(--line);border-radius:14px;padding:.65rem}.item b{display:block}.item p{margin:.25rem 0;color:var(--muted);font-size:.9rem;line-height:1.5}.price{color:var(--gold);font-weight:900}
+.row{display:flex;align-items:center;gap:.5rem;justify-content:space-between;padding:.5rem 0;border-bottom:1px dashed var(--line)}.row:last-child{border:0}
+input[type=range]{width:130px}input[type=number]{width:76px;background:#120a28;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:.35rem}
+.meter{height:10px;background:#120a28;border-radius:99px;overflow:hidden}.meter i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--pink),var(--gold))}
+#log{height:150px;overflow:auto;background:#120a28;border-radius:12px;padding:.6rem;line-height:1.8;color:var(--muted);font-size:.92rem}
+.modal{position:fixed;inset:0;background:#000a;display:none;place-items:center;z-index:20;padding:1rem}.modal.open{display:grid}.sheet{max-width:560px;width:100%;max-height:90vh;overflow:auto}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem}.kpi{background:#ffffff0d;border-radius:12px;padding:.6rem;text-align:center}.kpi b{font-size:1.15rem;display:block}
+footer{text-align:center;color:var(--muted);padding:1rem}
+@media(max-width:900px){main{grid-template-columns:1fr}canvas{height:52vh}.grid{grid-template-columns:1fr 1fr}.logo{width:100%}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">🎮 مقهى <span>الأبطال</span> <small>Heroes Café</small></div>
+  <div class="stat">💰 <span id="money">0</span> <small>جنيه</small></div>
+  <div class="stat">📅 يوم <span id="day">1</span></div>
+  <div class="stat">🕐 <span id="clock">10:00</span></div>
+  <div class="stat">⭐ <span id="rep">3.0</span></div>
+  <div class="stat">🧑‍🤝‍🧑 <span id="custCount">0</span></div>
+  <div class="spacer"></div>
+  <button id="pauseBtn">⏸ إيقاف</button><button id="speedBtn">⏩ ×1</button><button id="soundBtn">🔊 الصوت</button>
+</header>
+<main>
+  <section class="card" id="wrap">
+    <div id="banner"></div>
+    <canvas id="game" width="960" height="620" aria-label="ساحة مقهى الأبطال"></canvas>
+    <div id="hint">ابدأ بجهاز واحد و12,000 جنيه. اختار حاجة من المتجر وبعدين دوس على بلاطة فاضية عشان تحطها. الزباين هييجوا يلعبوا ويدفعوا ويقيّموا المكان.</div>
+    <div class="row"><span>تقدّم اليوم</span><div class="meter" style="flex:1"><i id="dayMeter" style="width:0%"></i></div><button id="endDayBtn" class="primary">إنهاء اليوم</button></div>
+    <h3>سجل المقهى</h3><div id="log"></div>
+  </section>
+  <aside class="card">
+    <nav class="tabs">
+      <button data-tab="shop" class="active">🛒 المتجر</button><button data-tab="manage">⚙️ الإدارة</button>
+      <button data-tab="grow">🏆 التوسع</button><button data-tab="missions">🎯 المهام</button>
+    </nav>
+    <section id="tab-shop"><div class="grid" id="shop"></div>
+      <div class="row"><span>وضع البيع: دوس على جهاز لبيعه بنص تمنه</span><button id="sellBtn">💸 بيع</button></div>
+    </section>
+    <section id="tab-manage" hidden>
+      <h3>الأسعار (جنيه / جلسة)</h3><div id="prices"></div>
+      <h3>الموظفين</h3><div id="staff"></div>
+      <h3>تطويرات</h3><div id="upgrades"></div>
+      <div class="row"><span>حفظ تلقائي على الجهاز</span><button id="resetBtn" class="danger">تصفير اللعبة</button></div>
+    </section>
+    <section id="tab-grow" hidden><h3>مراحل التوسع</h3><div id="tiers"></div></section>
+    <section id="tab-missions" hidden><h3>مهام الأبطال</h3><div id="missions"></div></section>
+  </aside>
+</main>
+<footer>لعبة أصلية من Kareem Mohamed Fawzy — الحفظ محلي على جهازك، من غير حسابات أو أونلاين.</footer>
+
+<div class="modal" id="reportModal" role="dialog" aria-modal="true">
+  <div class="card sheet"><h2 id="reportTitle">تقرير اليوم</h2><div id="reportBody"></div>
+  <button class="primary" id="nextDayBtn" style="width:100%;margin-top:.8rem">ابدأ اليوم اللي بعده ☀️</button></div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id), fmt=n=>Math.round(n).toLocaleString("ar-EG");
+const COLS=8,ROWS=6,DAY_SECONDS=120,START_HOUR=10,END_HOUR=24;
+const CATALOG={
+ pc:{name:"كمبيوتر جيمنج",icon:"🖥️",cost:2500,basePrice:50,appeal:2,playable:true,desc:"الجهاز الأساسي لأي مقهى أبطال."},
+ ps:{name:"بلايستيشن",icon:"🎮",cost:3500,basePrice:70,appeal:3,playable:true,desc:"جلسات أغلى وزباين أكتر."},
+ arcade:{name:"أركيد",icon:"🕹️",cost:1800,basePrice:35,appeal:2,playable:true,desc:"رخيص وسريع وبيشد العيال."},
+ decor:{name:"ديكور وإضاءة",icon:"✨",cost:700,basePrice:0,appeal:4,playable:false,desc:"يزوّد جاذبية المكان والتقييم."},
+ drinks:{name:"ركن مشروبات",icon:"🥤",cost:1200,basePrice:20,appeal:2,playable:false,desc:"زباين اللعب يشتروا مشروب أحيانًا."}
+};
+const STAFF={
+ cashier:{name:"كاشير",icon:"🧾",salary:180,desc:"زباين أسرع في الدخول والخروج."},
+ tech:{name:"فني صيانة",icon:"🔧",salary:220,desc:"يقلل أعطال ومصاريف الصيانة."},
+ barista:{name:"باريستا",icon:"☕",salary:160,desc:"مبيعات مشروبات وتقييم أعلى."}
+};
+const UPGRADES={
+ internet:{name:"إنترنت أسرع",icon:"🌐",base:1500,desc:"جاذبية وتقييم أعلى."},
+ chairs:{name:"كراسي مريحة",icon:"🪑",base:1000,desc:"زباين تقعد أطول وتدفع أكتر."},
+ ac:{name:"تكييف قوي",icon:"❄️",base:2000,desc:"راحة وتقييم، وكهربا أعلى شوية."}
+};
+const TIERS={
+ floor2:{name:"الدور التاني",icon:"🏢",cost:15000,desc:"مساحة وجاذبية أكبر وإيجار أعلى."},
+ vip:{name:"غرفة VIP",icon:"👑",cost:25000,desc:"كل الجلسات أغلى 25%."},
+ tournament:{name:"قاعة بطولات",icon:"🏆",cost:40000,desc:"بطولة أسبوعية بدخل كبير."},
+ branch:{name:"فرع تاني",icon:"🌆",cost:80000,desc:"دخل يومي ثابت من الفرع."}
+};
+const MISSIONS=[
+ {id:"m1",name:"أول 10 زباين",goal:s=>s.stats.served,need:10,reward:500},
+ {id:"m2",name:"املك 5 أجهزة لعب",goal:s=>playableCount(s),need:5,reward:1000},
+ {id:"m3",name:"قيّم 4 نجوم أو أكتر",goal:s=>Math.round(s.rep*10),need:40,reward:1500},
+ {id:"m4",name:"اكسب 20,000 جنيه إجمالي",goal:s=>s.stats.earned,need:20000,reward:2500},
+ {id:"m5",name:"وظّف 3 موظفين",goal:s=>Object.values(s.staff).reduce((a,b)=>a+b,0),need:3,reward:2000},
+ {id:"m6",name:"افتح الدور التاني",goal:s=>s.tiers.floor2?1:0,need:1,reward:3000}
+];
+function freshState(){return{
+ money:12000,day:1,rep:3,items:[{type:"pc",x:3,y:2}],prices:{pc:50,ps:70,arcade:35,drinks:20},
+ staff:{cashier:0,tech:0,barista:0},upgrades:{internet:0,chairs:0,ac:0},
+ tiers:{floor2:false,vip:false,tournament:false,branch:false},claimed:{},
+ stats:{served:0,earned:0,spent:0,ratings:0,ratingSum:0},
+ today:{revenue:0,drinks:0,customers:0,ratings:0,ratingSum:0},muted:false
+}}
+let S=load(),customers=[],placing=null,selling=false,paused=false,speed=1,dayT=0,spawnT=0,last=performance.now(),uid=1;
+function load(){try{const raw=localStorage.getItem("heroes-cafe-save");if(raw){const s=Object.assign(freshState(),JSON.parse(raw));s.today=freshState().today;return s}}catch(e){}return freshState()}
+function save(){try{localStorage.setItem("heroes-cafe-save",JSON.stringify(S))}catch(e){}}
+function playableCount(s){return s.items.filter(i=>CATALOG[i.type].playable).length}
+function appeal(s){let a=4+s.items.reduce((t,i)=>t+CATALOG[i.type].appeal,0)+s.upgrades.internet*2+s.upgrades.chairs+s.upgrades.ac*2+(s.tiers.floor2?8:0)+(s.tiers.vip?6:0)+(s.tiers.tournament?10:0);return a}
+function avgPriceRatio(s){const p=["pc","ps","arcade"].map(k=>s.prices[k]/CATALOG[k].basePrice);return p.reduce((a,b)=>a+b,0)/p.length}
+function demand(s){return Math.max(.15,(appeal(s)/22)*(s.rep/3)/Math.pow(avgPriceRatio(s),1.4))}
+function dailyExpenses(s){
+ const rent=150+(s.tiers.floor2?250:0)+(s.tiers.vip?200:0)+(s.tiers.tournament?300:0);
+ const electricity=Math.round(30+s.items.length*8+s.upgrades.ac*45);
+ const salaries=Object.keys(STAFF).reduce((t,k)=>t+s.staff[k]*STAFF[k].salary,0);
+ const maintenance=Math.max(0,Math.round(playableCount(s)*10*(1-Math.min(.6,s.staff.tech*.2))));
+ return{rent,electricity,salaries,maintenance,total:rent+electricity+salaries+maintenance};
+}
+function branchIncome(s){return s.tiers.branch?1800:0}
+function tournamentIncome(s){return s.tiers.tournament&&s.day%7===0?6000:0}
+function log(msg){const el=$("log");el.innerHTML=`<div>• ${msg}</div>`+el.innerHTML}
+function banner(msg){$("banner").textContent=msg;setTimeout(()=>{if($("banner").textContent===msg)$("banner").textContent=""},2600)}
+let audio=null;function beep(f=660,d=.08){if(S.muted)return;try{audio=audio||new(window.AudioContext||window.webkitAudioContext)();const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=f;o.type="sine";g.gain.setValueAtTime(.06,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+
+/* ---------- UI ---------- */
+function renderShop(){$("shop").innerHTML=Object.entries(CATALOG).map(([k,v])=>`
+ <div class="item"><b>${v.icon} ${v.name}</b><p>${v.desc}</p><span class="price">${fmt(v.cost)} جنيه</span>
+ <button data-buy="${k}" ${S.money<v.cost?"disabled":""} class="${placing===k?"active":""}">${placing===k?"اختار مكانها 👇":"اشتري وحط"}</button></div>`).join("");
+ document.querySelectorAll("[data-buy]").forEach(b=>b.onclick=()=>{placing=b.dataset.buy;selling=false;banner("دوس على بلاطة فاضية عشان تحط "+CATALOG[placing].name);renderAll()});}
+function renderManage(){
+ $("prices").innerHTML=["pc","ps","arcade","drinks"].map(k=>`<div class="row"><span>${CATALOG[k].icon} ${CATALOG[k].name}</span>
+ <span><input type="range" min="5" max="120" step="5" value="${S.prices[k]}" data-price="${k}"> <b>${S.prices[k]}</b> ج</span></div>`).join("");
+ document.querySelectorAll("[data-price]").forEach(r=>r.oninput=()=>{S.prices[r.dataset.price]=+r.value;save();renderManage()});
+ $("staff").innerHTML=Object.entries(STAFF).map(([k,v])=>`<div class="row"><span>${v.icon} <b>${v.name}</b> ×${S.staff[k]}<br><small>${v.desc} مرتب ${v.salary}/يوم</small></span>
+ <span><button data-hire="${k}">وظّف</button> <button data-fire="${k}" ${S.staff[k]?"":"disabled"}>امشّي</button></span></div>`).join("");
+ document.querySelectorAll("[data-hire]").forEach(b=>b.onclick=()=>{S.staff[b.dataset.hire]++;log("وظّفت "+STAFF[b.dataset.hire].name);beep(760);save();renderAll()});
+ document.querySelectorAll("[data-fire]").forEach(b=>b.onclick=()=>{if(S.staff[b.dataset.fire]>0)S.staff[b.dataset.fire]--;save();renderAll()});
+ $("upgrades").innerHTML=Object.entries(UPGRADES).map(([k,v])=>{const lv=S.upgrades[k],cost=v.base*(lv+1);return`<div class="row"><span>${v.icon} <b>${v.name}</b> مستوى ${lv}/5<br><small>${v.desc}</small></span>
+ <button data-up="${k}" ${lv>=5||S.money<cost?"disabled":""}>${lv>=5?"MAX":fmt(cost)+" ج"}</button></div>`}).join("");
+ document.querySelectorAll("[data-up]").forEach(b=>b.onclick=()=>{const k=b.dataset.up,cost=UPGRADES[k].base*(S.upgrades[k]+1);if(S.money<cost)return;S.money-=cost;S.stats.spent+=cost;S.upgrades[k]++;beep(880);save();renderAll()});
+}
+function renderGrow(){$("tiers").innerHTML=Object.entries(TIERS).map(([k,v])=>`<div class="row"><span>${v.icon} <b>${v.name}</b><br><small>${v.desc}</small></span>
+ ${S.tiers[k]?"<b style='color:var(--green)'>مفتوح ✅</b>":`<button data-tier="${k}" ${S.money<v.cost?"disabled":""}>${fmt(v.cost)} ج</button>`}</div>`).join("");
+ document.querySelectorAll("[data-tier]").forEach(b=>b.onclick=()=>{const k=b.dataset.tier;if(S.money<TIERS[k].cost)return;S.money-=TIERS[k].cost;S.stats.spent+=TIERS[k].cost;S.tiers[k]=true;banner("🎉 فتحت "+TIERS[k].name);log("فتحت "+TIERS[k].name);beep(990,.15);save();renderAll()});}
+function renderMissions(){$("missions").innerHTML=MISSIONS.map(m=>{const cur=Math.min(m.goal(S),m.need),done=cur>=m.need,claimed=S.claimed[m.id];return`
+ <div class="item" style="margin-bottom:.5rem"><b>${claimed?"✅":done?"🎁":"🎯"} ${m.name}</b>
+ <div class="meter"><i style="width:${cur/m.need*100}%"></i></div><p>${fmt(cur)} / ${fmt(m.need)} — المكافأة ${fmt(m.reward)} جنيه</p>
+ ${done&&!claimed?`<button class="primary" data-claim="${m.id}">استلم المكافأة</button>`:""}</div>`}).join("");
+ document.querySelectorAll("[data-claim]").forEach(b=>b.onclick=()=>{const m=MISSIONS.find(x=>x.id===b.dataset.claim);S.claimed[m.id]=true;S.money+=m.reward;log("مهمة خلصت: "+m.name+" +"+fmt(m.reward));beep(1040,.15);save();renderAll()});}
+function renderStats(){$("money").textContent=fmt(S.money);$("day").textContent=S.day;$("rep").textContent=S.rep.toFixed(1);
+ $("custCount").textContent=customers.length;$("soundBtn").textContent=S.muted?"🔇 كتم":"🔊 الصوت";
+ const hour=START_HOUR+(END_HOUR-START_HOUR)*(dayT/DAY_SECONDS),h=Math.floor(hour),m=Math.floor((hour-h)*60);
+ $("clock").textContent=String(h).padStart(2,"0")+":"+String(m).padStart(2,"0");$("dayMeter").style.width=(dayT/DAY_SECONDS*100)+"%";}
+function renderAll(){renderStats();renderShop();renderManage();renderGrow();renderMissions();
+ $("sellBtn").className=selling?"active":"";}
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("active",x===b));
+ ["shop","manage","grow","missions"].forEach(t=>$("tab-"+t).hidden=t!==b.dataset.tab)});
+$("sellBtn").onclick=()=>{selling=!selling;placing=null;banner(selling?"دوس على جهاز عشان تبيعه":"");renderAll()};
+$("pauseBtn").onclick=()=>{paused=!paused;$("pauseBtn").textContent=paused?"▶️ شغّل":"⏸ إيقاف"};
+$("speedBtn").onclick=()=>{speed=speed===1?2:speed===2?4:1;$("speedBtn").textContent="⏩ ×"+speed};
+$("soundBtn").onclick=()=>{S.muted=!S.muted;save();renderStats()};
+$("resetBtn").onclick=()=>{if(confirm("تصفّر اللعبة وتبدأ من الأول؟")){S=freshState();customers=[];dayT=0;save();log("بدأت مقهى جديد من الصفر");renderAll()}};
+$("endDayBtn").onclick=()=>endDay();
+$("nextDayBtn").onclick=()=>{$("reportModal").classList.remove("open");paused=false;banner("☀️ يوم جديد يا بطل")};
+
+/* ---------- Customers & economy ---------- */
+const NAMES=["زياد","عمر","يوسف","كريم","سارة","نور","مريم","حسن","ليلى","طارق","فادي","ريم"];
+const COLORS=["#ffcf5c","#6ee7ff","#ff8fb3","#9dff8f","#c4a6ff","#ffb27d"];
+function freeDevices(){const busy=new Set(customers.filter(c=>c.device).map(c=>c.device.x+","+c.device.y));
+ return S.items.filter(i=>CATALOG[i.type].playable&&!busy.has(i.x+","+i.y))}
+function spawnCustomer(){const free=freeDevices();if(!free.length)return;
+ const dev=free[Math.floor(Math.random()*free.length)];
+ customers.push({id:uid++,name:NAMES[Math.floor(Math.random()*NAMES.length)],color:COLORS[Math.floor(Math.random()*COLORS.length)],
+  x:-.6,y:ROWS-.5,tx:dev.x,ty:dev.y+.55,device:dev,state:"walk",t:0,playFor:14+Math.random()*16});}
+function finishCustomer(c){
+ const type=c.device.type;let pay=S.prices[type]*(1+S.upgrades.chairs*.06)*(S.tiers.vip?1.25:1);
+ pay=Math.round(pay);S.money+=pay;S.today.revenue+=pay;S.stats.earned+=pay;S.stats.served++;S.today.customers++;
+ let drink=0;const hasDrinks=S.items.some(i=>i.type==="drinks");
+ if(hasDrinks&&Math.random()<.45+S.staff.barista*.12){drink=S.prices.drinks;S.money+=drink;S.today.drinks+=drink;S.stats.earned+=drink}
+ const pricePain=Math.max(0,avgPriceRatio(S)-1),comfort=S.upgrades.chairs*.12+S.upgrades.ac*.15+S.upgrades.internet*.1+(S.items.some(i=>i.type==="decor")?.3:0);
+ let rating=Math.max(1,Math.min(5,3.4+comfort-pricePain*1.6+(Math.random()-.5)*1.2+(drink?.2:0)));
+ S.today.ratings++;S.today.ratingSum+=rating;S.stats.ratings++;S.stats.ratingSum+=rating;
+ S.rep=Math.max(1,Math.min(5,S.rep+(rating-S.rep)*.04));
+ c.state="leave";c.tx=COLS+.6;c.ty=ROWS-.5;c.device=null;c.paid=pay+drink;c.rating=rating;beep(720+rating*60,.06);
+}
+function endDay(){
+ const ex=dailyExpenses(S),branch=branchIncome(S),tour=tournamentIncome(S);
+ const income=S.today.revenue+S.today.drinks+branch+tour,net=income-ex.total;
+ S.money+=branch+tour-ex.total;
+ const avgRating=S.today.ratings?(S.today.ratingSum/S.today.ratings):0;
+ $("reportTitle").textContent="📋 تقرير يوم "+S.day;
+ $("reportBody").innerHTML=`<div class="kpis">
+  <div class="kpi"><b>${S.today.customers}</b>زبون</div><div class="kpi"><b>${avgRating?avgRating.toFixed(1)+" ⭐":"—"}</b>متوسط التقييم</div>
+  <div class="kpi"><b style="color:${net>=0?"var(--green)":"var(--red)"}">${net>=0?"+":""}${fmt(net)}</b>صافي اليوم</div></div>
+  <div class="row"><span>إيراد اللعب</span><b>${fmt(S.today.revenue)} ج</b></div>
+  <div class="row"><span>مشروبات</span><b>${fmt(S.today.drinks)} ج</b></div>
+  ${branch?`<div class="row"><span>دخل الفرع التاني</span><b>${fmt(branch)} ج</b></div>`:""}
+  ${tour?`<div class="row"><span>🏆 بطولة الأسبوع</span><b>${fmt(tour)} ج</b></div>`:""}
+  <div class="row"><span>إيجار</span><b>-${fmt(ex.rent)} ج</b></div>
+  <div class="row"><span>كهربا</span><b>-${fmt(ex.electricity)} ج</b></div>
+  <div class="row"><span>مرتبات</span><b>-${fmt(ex.salaries)} ج</b></div>
+  <div class="row"><span>صيانة</span><b>-${fmt(ex.maintenance)} ج</b></div>
+  <div class="row"><span>رصيدك دلوقتي</span><b>${fmt(S.money)} جنيه</b></div>
+  ${S.money<0?'<p style="color:var(--red)">⚠️ رصيدك بالسالب! قلّل المصاريف أو بيع جهاز لحد ما تقف على رجليك.</p>':""}`;
+ log(`يوم ${S.day} خلص: صافي ${net>=0?"+":""}${fmt(net)} جنيه`);
+ S.day++;S.today=freshState().today;customers=[];dayT=0;paused=true;save();renderAll();
+ $("reportModal").classList.add("open");beep(520,.18);
+}
+function tick(dt){
+ dayT+=dt;spawnT-=dt;
+ const interval=Math.max(1.2,4/demand(S))/(1+S.staff.cashier*.25);
+ if(spawnT<=0){spawnCustomer();spawnT=interval*(0.6+Math.random()*.8)}
+ for(const c of customers){
+  if(c.state==="walk"||c.state==="leave"){const dx=c.tx-c.x,dy=c.ty-c.y,d=Math.hypot(dx,dy),sp=2.2*dt;
+   if(d<.08){if(c.state==="walk"){c.state="play";c.t=0}else c.state="gone"}else{c.x+=dx/d*sp;c.y+=dy/d*sp}}
+  else if(c.state==="play"){c.t+=dt;if(c.t>=c.playFor)finishCustomer(c)}
+ }
+ customers=customers.filter(c=>c.state!=="gone");
+ if(dayT>=DAY_SECONDS)endDay();
+}
+
+/* ---------- Canvas (isometric) ---------- */
+const cv=$("game"),ctx=cv.getContext("2d");
+function iso(x,y){const w=cv.width,h=cv.height,tw=Math.min(w/(COLS+ROWS)*1.55,86),th=tw/2;
+ return{x:w/2+(x-y)*tw/2,y:h*.16+(x+y)*th/2,tw,th}}
+function tilePath(x,y){const p=iso(x,y);ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+p.tw/2,p.y+p.th/2);
+ ctx.lineTo(p.x,p.y+p.th);ctx.lineTo(p.x-p.tw/2,p.y+p.th/2);ctx.closePath();return p}
+function box(x,y,hgt,top,side){const p=tilePath(x,y),tw=p.tw,th=p.th;
+ ctx.fillStyle=side;ctx.beginPath();ctx.moveTo(p.x-tw/2,p.y+th/2-hgt);ctx.lineTo(p.x,p.y+th-hgt);ctx.lineTo(p.x,p.y+th);ctx.lineTo(p.x-tw/2,p.y+th/2);ctx.fill();
+ ctx.beginPath();ctx.moveTo(p.x+tw/2,p.y+th/2-hgt);ctx.lineTo(p.x,p.y+th-hgt);ctx.lineTo(p.x,p.y+th);ctx.lineTo(p.x+tw/2,p.y+th/2);ctx.fill();
+ ctx.fillStyle=top;ctx.beginPath();ctx.moveTo(p.x,p.y-hgt);ctx.lineTo(p.x+tw/2,p.y+th/2-hgt);ctx.lineTo(p.x,p.y+th-hgt);ctx.lineTo(p.x-tw/2,p.y+th/2-hgt);ctx.fill();return p}
+function draw(){
+ const w=cv.width,h=cv.height,dayFrac=dayT/DAY_SECONDS;
+ const sky=ctx.createLinearGradient(0,0,0,h);
+ if(dayFrac<.55){sky.addColorStop(0,"#3b2a7a");sky.addColorStop(1,"#1d123d")}else{sky.addColorStop(0,"#241047");sky.addColorStop(1,"#120a28")}
+ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+ ctx.fillStyle="#ffd76e";for(let i=0;i<40;i++){ctx.globalAlpha=.25+((i*37)%10)/18;ctx.fillRect((i*173)%w,(i*61)%110,2,2)}ctx.globalAlpha=1;
+ ctx.fillStyle="#fff7e6";ctx.font="900 30px system-ui";ctx.textAlign="center";
+ ctx.fillText("🎮 مقهى الأبطال",w/2,44);
+ ctx.font="700 15px system-ui";ctx.fillStyle="#cbbde8";
+ ctx.fillText([S.tiers.floor2?"الدور التاني":"الدور الأرضي",S.tiers.vip?"VIP 👑":"",S.tiers.tournament?"قاعة بطولات 🏆":"",S.tiers.branch?"فرع تاني 🌆":""].filter(Boolean).join(" • "),w/2,68);
+ for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){tilePath(x,y);
+  ctx.fillStyle=(x+y)%2?"#33205f":"#3d2670";ctx.fill();ctx.strokeStyle="#ffffff14";ctx.stroke()}
+ const sorted=[...S.items].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ for(const it of sorted){const c=CATALOG[it.type];
+  const conf={pc:[26,"#67e8f9","#155e75"],ps:[22,"#a78bfa","#4c1d95"],arcade:[34,"#ff4fa3","#831843"],decor:[14,"#ffc83d","#92400e"],drinks:[24,"#35d99a","#065f46"]}[it.type];
+  const p=box(it.x,it.y,conf[0],conf[1],conf[2]);
+  ctx.font="24px system-ui";ctx.fillText(c.icon,p.x,p.y-conf[0]+4);
+  const busy=customers.some(cu=>cu.device===it&&cu.state==="play");
+  if(busy){ctx.fillStyle="#35d99a";ctx.beginPath();ctx.arc(p.x+p.tw*.28,p.y-conf[0]-8,5,0,7);ctx.fill()}}
+ const cs=[...customers].sort((a,b)=>(a.x+a.y)-(b.x+b.y));
+ for(const c of cs){const p=iso(c.x,c.y),bob=c.state==="play"?0:Math.sin(performance.now()/120+c.id)*2;
+  ctx.fillStyle="#0007";ctx.beginPath();ctx.ellipse(p.x,p.y+p.th*.72,13,5,0,0,7);ctx.fill();
+  ctx.fillStyle=c.color;ctx.beginPath();ctx.arc(p.x,p.y+p.th*.35+bob,13,0,7);ctx.fill();
+  ctx.fillStyle="#2b1600";ctx.font="700 10px system-ui";ctx.fillText(c.name,p.x,p.y+p.th*.35+3+bob);
+  if(c.state==="play"){ctx.fillStyle="#fff";ctx.font="14px system-ui";ctx.fillText("🎮",p.x+16,p.y+bob)}
+  if(c.state==="leave"&&c.paid){ctx.fillStyle="#35d99a";ctx.font="900 13px system-ui";ctx.fillText("+"+c.paid+" ج ⭐"+c.rating.toFixed(1),p.x,p.y-14+bob)}}
+}
+function pickTile(ev){const r=cv.getBoundingClientRect(),mx=(ev.clientX-r.left)*cv.width/r.width,my=(ev.clientY-r.top)*cv.height/r.height;
+ let best=null,bd=1e9;for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){const p=iso(x,y),d=Math.hypot(mx-p.x,my-(p.y+p.th/2));if(d<bd){bd=d;best={x,y}}}return best}
+cv.addEventListener("pointerdown",ev=>{const t=pickTile(ev);if(!t)return;
+ const existing=S.items.find(i=>i.x===t.x&&i.y===t.y);
+ if(selling){if(existing&&S.items.length>1){const refund=Math.floor(CATALOG[existing.type].cost/2);
+   S.items=S.items.filter(i=>i!==existing);customers=customers.filter(c=>c.device!==existing);
+   S.money+=refund;log("بعت "+CATALOG[existing.type].name+" بـ"+fmt(refund));beep(600);save();renderAll()}return}
+ if(placing){const c=CATALOG[placing];
+  if(existing){banner("البلاطة دي مشغولة!");return}
+  if(S.money<c.cost){banner("فلوسك مش كفاية");return}
+  S.money-=c.cost;S.stats.spent+=c.cost;S.items.push({type:placing,x:t.x,y:t.y});
+  log("حطيت "+c.name);beep(840);placing=null;save();renderAll();return}
+ if(existing)banner(CATALOG[existing.type].icon+" "+CATALOG[existing.type].name);
+});
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(!paused)tick(dt*speed);draw();renderStats();requestAnimationFrame(frame)}
+renderAll();log("أهلًا بيك في مقهى الأبطال! جهاز واحد و12,000 جنيه والباقي عليك 💪");
+requestAnimationFrame(frame);
+setInterval(save,5000);
+/* Test hooks (used by automated checks; harmless in browser) */
+window.__heroesTest={freshState,dailyExpenses,demand,appeal,playableCount,branchIncome,tournamentIncome,
+ simulateDay(s){const ex=dailyExpenses(s),sessions=Math.min(playableCount(s)*5,Math.round(30*demand(s)));
+  const revenue=sessions*50;return{sessions,revenue,expenses:ex,net:revenue+branchIncome(s)+tournamentIncome(s)-ex.total}}};
+</script>
+</body>
+</html>
